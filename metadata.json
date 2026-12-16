@@ -1,0 +1,6 @@
+{
+  "name": "StudyMitra AI",
+  "description": "AI educational video generator with one-question-per-slide MCQ validation, bilingual Hindi and English narration, real MP4 rendering, project library, and admin controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

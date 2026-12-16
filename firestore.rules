@@ -1,0 +1,259 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'shymji919@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidMode(mode) {
+      return mode in ['IMAGE_TO_VIDEO', 'TEXT_TO_VIDEO', 'QUESTION_TO_VIDEO', 'TEXT_TO_LONG_VIDEO'];
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['en', 'hi', 'bilingual'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 600)) &&
+             data.role in ['user', 'admin'] &&
+             data.credits is int && data.credits >= 0 && data.credits <= 1000000 &&
+             data.dailyVideosGenerated is int && data.dailyVideosGenerated >= 0 && data.dailyVideosGenerated <= 500 &&
+             data.lastUsageDate is string && data.lastUsageDate.size() <= 20 &&
+             data.banned is bool &&
+             isValidLanguage(data.preferredLanguage) &&
+             data.darkMode is bool;
+    }
+
+    function isValidVideoProject(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             isValidMode(data.mode) &&
+             data.status in ['DRAFT', 'VALIDATING', 'GENERATING', 'RENDERING', 'COMPLETED', 'FAILED'] &&
+             isValidLanguage(data.language) &&
+             data.aspectRatio in ['RATIO_9_16', 'RATIO_16_9', 'RATIO_1_1'] &&
+             data.quality in ['Q_480P', 'Q_720P', 'Q_1080P'] &&
+             data.targetDurationSec is int && data.targetDurationSec >= 15 && data.targetDurationSec <= 1800 &&
+             data.estimatedDurationSec is int && data.estimatedDurationSec >= 0 && data.estimatedDurationSec <= 3600 &&
+             data.estimatedCredits is int && data.estimatedCredits >= 0 && data.estimatedCredits <= 5000 &&
+             data.voiceGender in ['FEMALE', 'MALE'] &&
+             data.voiceSpeed is number && data.voiceSpeed >= 0.5 && data.voiceSpeed <= 2.0 &&
+             data.pauseBetweenQuestionsSec is int && data.pauseBetweenQuestionsSec >= 1 && data.pauseBetweenQuestionsSec <= 15 &&
+             data.backgroundTheme is string && data.backgroundTheme.size() >= 1 && data.backgroundTheme.size() <= 60 &&
+             data.musicStyle is string && data.musicStyle.size() >= 1 && data.musicStyle.size() <= 60 &&
+             data.slideCount is int && data.slideCount >= 0 && data.slideCount <= 500 &&
+             (!('sourcePrompt' in data) || (data.sourcePrompt is string && data.sourcePrompt.size() <= 25000)) &&
+             (!('thumbnailPrompt' in data) || (data.thumbnailPrompt is string && data.thumbnailPrompt.size() <= 1000)) &&
+             (!('localVideoPath' in data) || (data.localVideoPath is string && data.localVideoPath.size() <= 600)) &&
+             (!('localSubtitlePath' in data) || (data.localSubtitlePath is string && data.localSubtitlePath.size() <= 600)) &&
+             (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 1000));
+    }
+
+    function isValidVideoSlide(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 500 &&
+             data.slideType in ['INTRO', 'QUESTION', 'SCENE', 'OUTRO'] &&
+             data.questionNumber is int && data.questionNumber >= 0 && data.questionNumber <= 500 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 1000 &&
+             (!('optionA' in data) || (data.optionA is string && data.optionA.size() <= 400)) &&
+             (!('optionB' in data) || (data.optionB is string && data.optionB.size() <= 400)) &&
+             (!('optionC' in data) || (data.optionC is string && data.optionC.size() <= 400)) &&
+             (!('optionD' in data) || (data.optionD is string && data.optionD.size() <= 400)) &&
+             data.correctOption in ['', 'A', 'B', 'C', 'D'] &&
+             (!('explanation' in data) || (data.explanation is string && data.explanation.size() <= 1200)) &&
+             (!('narrationText' in data) || (data.narrationText is string && data.narrationText.size() <= 2500)) &&
+             (!('subtitleText' in data) || (data.subtitleText is string && data.subtitleText.size() <= 1200)) &&
+             data.thinkingTimerSec is int && data.thinkingTimerSec >= 0 && data.thinkingTimerSec <= 15 &&
+             data.durationSec is int && data.durationSec >= 2 && data.durationSec <= 180 &&
+             data.validationStatus in ['VALID', 'NEEDS_REVIEW', 'DUPLICATE', 'MISSING_OPTIONS', 'AMBIGUOUS'] &&
+             (!('validationNote' in data) || (data.validationNote is string && data.validationNote.size() <= 500)) &&
+             data.backgroundStyle is string && data.backgroundStyle.size() >= 1 && data.backgroundStyle.size() <= 60 &&
+             (!('graphicTag' in data) || (data.graphicTag is string && data.graphicTag.size() <= 100)) &&
+             (!('imageUri' in data) || (data.imageUri is string && data.imageUri.size() <= 600));
+    }
+
+    function isValidAdminConfig(data) {
+      return data.dailyVideoLimit is int && data.dailyVideoLimit >= 1 && data.dailyVideoLimit <= 500 &&
+             data.defaultStarterCredits is int && data.defaultStarterCredits >= 0 && data.defaultStarterCredits <= 10000 &&
+             data.costPerMinuteCredits is int && data.costPerMinuteCredits >= 1 && data.costPerMinuteCredits <= 100 &&
+             data.costPerAiImageCredits is int && data.costPerAiImageCredits >= 1 && data.costPerAiImageCredits <= 100 &&
+             data.imageToVideoEnabled is bool &&
+             data.textToVideoEnabled is bool &&
+             data.questionToVideoEnabled is bool &&
+             data.textToLongVideoEnabled is bool &&
+             data.aiImageGenEnabled is bool &&
+             data.activeTextModel is string && data.activeTextModel.size() >= 1 && data.activeTextModel.size() <= 80 &&
+             data.activeImageModel is string && data.activeImageModel.size() >= 1 && data.activeImageModel.size() <= 80 &&
+             data.maintenanceMode is bool;
+    }
+
+    function isValidUsageLog(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 160)) &&
+             data.projectTitle is string && data.projectTitle.size() >= 1 && data.projectTitle.size() <= 120 &&
+             isValidMode(data.mode) &&
+             data.modelUsed is string && data.modelUsed.size() >= 1 && data.modelUsed.size() <= 80 &&
+             data.creditsCharged is int && data.creditsCharged >= 0 && data.creditsCharged <= 5000 &&
+             data.estimatedCostUsd is number && data.estimatedCostUsd >= 0.0 && data.estimatedCostUsd <= 1000.0 &&
+             data.status in ['COMPLETED', 'FAILED'] &&
+             (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 1000)) &&
+             data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 3600;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'credits', 'dailyVideosGenerated', 'lastUsageDate', 'banned', 'preferredLanguage', 'darkMode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'role', 'credits', 'dailyVideosGenerated', 'lastUsageDate', 'banned', 'preferredLanguage', 'darkMode', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming()) &&
+                       (isAdmin() || (incoming().role == 'user' && incoming().banned == false && incoming().credits <= 100 && incoming().dailyVideosGenerated == 0));
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'credits', 'dailyVideosGenerated', 'lastUsageDate', 'banned', 'preferredLanguage', 'darkMode', 'updatedAt'])) ||
+                         (
+                           request.auth.uid == userId &&
+                           incoming().role == existing().role &&
+                           incoming().banned == existing().banned &&
+                           incoming().email == existing().email &&
+                           incoming().credits <= existing().credits &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'credits', 'dailyVideosGenerated', 'lastUsageDate', 'preferredLanguage', 'darkMode', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /projects/{projectId} {
+        allow get: if isSignedIn() && isValidId(projectId) && (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+        allow create: if isSignedIn() &&
+                         isValidId(projectId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'mode', 'status', 'language', 'aspectRatio', 'quality', 'targetDurationSec', 'estimatedDurationSec', 'estimatedCredits', 'voiceGender', 'voiceSpeed', 'pauseBetweenQuestionsSec', 'backgroundTheme', 'musicStyle', 'slideCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'mode', 'status', 'language', 'aspectRatio', 'quality', 'targetDurationSec', 'estimatedDurationSec', 'estimatedCredits', 'voiceGender', 'voiceSpeed', 'pauseBetweenQuestionsSec', 'backgroundTheme', 'musicStyle', 'slideCount', 'sourcePrompt', 'thumbnailPrompt', 'localVideoPath', 'localSubtitlePath', 'errorMessage', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidVideoProject(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(projectId) &&
+                         isValidVideoProject(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (isAdmin() || request.auth.uid == userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'mode', 'status', 'language', 'aspectRatio', 'quality', 'targetDurationSec', 'estimatedDurationSec', 'estimatedCredits', 'voiceGender', 'voiceSpeed', 'pauseBetweenQuestionsSec', 'backgroundTheme', 'musicStyle', 'slideCount', 'sourcePrompt', 'thumbnailPrompt', 'localVideoPath', 'localSubtitlePath', 'errorMessage', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(projectId) && (request.auth.uid == userId || isAdmin());
+
+        match /slides/{slideId} {
+          allow get: if isSignedIn() && isValidId(slideId) && (request.auth.uid == userId || isAdmin());
+          allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+          allow create: if isSignedIn() &&
+                           isValidId(slideId) &&
+                           request.auth.uid == userId &&
+                           incoming().userId == request.auth.uid &&
+                           incoming().keys().hasAll(['userId', 'orderIndex', 'slideType', 'questionNumber', 'title', 'correctOption', 'thinkingTimerSec', 'durationSec', 'validationStatus', 'backgroundStyle', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'orderIndex', 'slideType', 'questionNumber', 'title', 'optionA', 'optionB', 'optionC', 'optionD', 'correctOption', 'explanation', 'narrationText', 'subtitleText', 'thinkingTimerSec', 'durationSec', 'validationStatus', 'validationNote', 'backgroundStyle', 'graphicTag', 'imageUri', 'createdAt', 'updatedAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                           isValidVideoSlide(incoming());
+
+          allow update: if isSignedIn() &&
+                           isValidId(slideId) &&
+                           isValidVideoSlide(incoming()) &&
+                           incoming().userId == existing().userId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                           (isAdmin() || request.auth.uid == userId) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['orderIndex', 'slideType', 'questionNumber', 'title', 'optionA', 'optionB', 'optionC', 'optionD', 'correctOption', 'explanation', 'narrationText', 'subtitleText', 'thinkingTimerSec', 'durationSec', 'validationStatus', 'validationNote', 'backgroundStyle', 'graphicTag', 'imageUri', 'updatedAt']);
+
+          allow delete: if isSignedIn() && isValidId(slideId) && (request.auth.uid == userId || isAdmin());
+        }
+      }
+    }
+
+    match /admin_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(configId) &&
+                       incoming().keys().hasAll(['dailyVideoLimit', 'defaultStarterCredits', 'costPerMinuteCredits', 'costPerAiImageCredits', 'imageToVideoEnabled', 'textToVideoEnabled', 'questionToVideoEnabled', 'textToLongVideoEnabled', 'aiImageGenEnabled', 'activeTextModel', 'activeImageModel', 'maintenanceMode', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['dailyVideoLimit', 'defaultStarterCredits', 'costPerMinuteCredits', 'costPerAiImageCredits', 'imageToVideoEnabled', 'textToVideoEnabled', 'questionToVideoEnabled', 'textToLongVideoEnabled', 'aiImageGenEnabled', 'activeTextModel', 'activeImageModel', 'maintenanceMode', 'updatedAt']) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidAdminConfig(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(configId) &&
+                       isValidAdminConfig(incoming()) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['dailyVideoLimit', 'defaultStarterCredits', 'costPerMinuteCredits', 'costPerAiImageCredits', 'imageToVideoEnabled', 'textToVideoEnabled', 'questionToVideoEnabled', 'textToLongVideoEnabled', 'aiImageGenEnabled', 'activeTextModel', 'activeImageModel', 'maintenanceMode', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /usage_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(logId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'projectTitle', 'mode', 'modelUsed', 'creditsCharged', 'estimatedCostUsd', 'status', 'durationSec', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'projectTitle', 'mode', 'modelUsed', 'creditsCharged', 'estimatedCostUsd', 'status', 'errorMessage', 'durationSec', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidUsageLog(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(logId) &&
+                       isValidUsageLog(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'errorMessage']);
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+  }
+}

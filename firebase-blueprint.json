@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account, credits, daily usage quota, preferences, and role.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "email": { "type": "string", "description": "User email address (owner/admin only)" },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL" },
+        "role": { "type": "string", "enum": ["user", "admin"], "description": "RBAC role" },
+        "credits": { "type": "integer", "description": "Available video generation credits" },
+        "dailyVideosGenerated": { "type": "integer", "description": "Videos generated today" },
+        "lastUsageDate": { "type": "string", "description": "YYYY-MM-DD of last generation" },
+        "banned": { "type": "boolean", "description": "Whether account is suspended by admin" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "hi", "bilingual"] },
+        "darkMode": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "email", "role", "credits", "dailyVideosGenerated", "lastUsageDate", "banned", "preferredLanguage", "darkMode", "createdAt", "updatedAt"]
+    },
+    "VideoProject": {
+      "title": "VideoProject",
+      "description": "An AI video generation project owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "mode": { "type": "string", "enum": ["IMAGE_TO_VIDEO", "TEXT_TO_VIDEO", "QUESTION_TO_VIDEO", "TEXT_TO_LONG_VIDEO"] },
+        "status": { "type": "string", "enum": ["DRAFT", "VALIDATING", "GENERATING", "RENDERING", "COMPLETED", "FAILED"] },
+        "language": { "type": "string", "enum": ["en", "hi", "bilingual"] },
+        "aspectRatio": { "type": "string", "enum": ["RATIO_9_16", "RATIO_16_9", "RATIO_1_1"] },
+        "quality": { "type": "string", "enum": ["Q_480P", "Q_720P", "Q_1080P"] },
+        "targetDurationSec": { "type": "integer" },
+        "estimatedDurationSec": { "type": "integer" },
+        "estimatedCredits": { "type": "integer" },
+        "voiceGender": { "type": "string", "enum": ["FEMALE", "MALE"] },
+        "voiceSpeed": { "type": "number" },
+        "pauseBetweenQuestionsSec": { "type": "integer" },
+        "backgroundTheme": { "type": "string" },
+        "musicStyle": { "type": "string" },
+        "slideCount": { "type": "integer" },
+        "sourcePrompt": { "type": "string" },
+        "thumbnailPrompt": { "type": "string" },
+        "localVideoPath": { "type": "string" },
+        "localSubtitlePath": { "type": "string" },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "mode", "status", "language", "aspectRatio", "quality", "targetDurationSec", "estimatedDurationSec", "estimatedCredits", "voiceGender", "voiceSpeed", "pauseBetweenQuestionsSec", "backgroundTheme", "musicStyle", "slideCount", "createdAt", "updatedAt"]
+    },
+    "VideoSlide": {
+      "title": "VideoSlide",
+      "description": "Single slide (strictly one question or one scene per slide).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "slideType": { "type": "string", "enum": ["INTRO", "QUESTION", "SCENE", "OUTRO"] },
+        "questionNumber": { "type": "integer" },
+        "title": { "type": "string" },
+        "optionA": { "type": "string" },
+        "optionB": { "type": "string" },
+        "optionC": { "type": "string" },
+        "optionD": { "type": "string" },
+        "correctOption": { "type": "string", "enum": ["", "A", "B", "C", "D"] },
+        "explanation": { "type": "string" },
+        "narrationText": { "type": "string" },
+        "subtitleText": { "type": "string" },
+        "thinkingTimerSec": { "type": "integer" },
+        "durationSec": { "type": "integer" },
+        "validationStatus": { "type": "string", "enum": ["VALID", "NEEDS_REVIEW", "DUPLICATE", "MISSING_OPTIONS", "AMBIGUOUS"] },
+        "validationNote": { "type": "string" },
+        "backgroundStyle": { "type": "string" },
+        "graphicTag": { "type": "string" },
+        "imageUri": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "orderIndex", "slideType", "questionNumber", "title", "correctOption", "thinkingTimerSec", "durationSec", "validationStatus", "backgroundStyle", "createdAt", "updatedAt"]
+    },
+    "AdminConfig": {
+      "title": "AdminConfig",
+      "description": "Global platform configuration, feature flags, model settings, and credit pricing.",
+      "type": "object",
+      "properties": {
+        "dailyVideoLimit": { "type": "integer" },
+        "defaultStarterCredits": { "type": "integer" },
+        "costPerMinuteCredits": { "type": "integer" },
+        "costPerAiImageCredits": { "type": "integer" },
+        "imageToVideoEnabled": { "type": "boolean" },
+        "textToVideoEnabled": { "type": "boolean" },
+        "questionToVideoEnabled": { "type": "boolean" },
+        "textToLongVideoEnabled": { "type": "boolean" },
+        "aiImageGenEnabled": { "type": "boolean" },
+        "activeTextModel": { "type": "string" },
+        "activeImageModel": { "type": "string" },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dailyVideoLimit", "defaultStarterCredits", "costPerMinuteCredits", "costPerAiImageCredits", "imageToVideoEnabled", "textToVideoEnabled", "questionToVideoEnabled", "textToLongVideoEnabled", "aiImageGenEnabled", "activeTextModel", "activeImageModel", "maintenanceMode", "updatedAt"]
+    },
+    "UsageLog": {
+      "title": "UsageLog",
+      "description": "Audit log of AI video generations, costs, and failures.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "projectTitle": { "type": "string" },
+        "mode": { "type": "string", "enum": ["IMAGE_TO_VIDEO", "TEXT_TO_VIDEO", "QUESTION_TO_VIDEO", "TEXT_TO_LONG_VIDEO"] },
+        "modelUsed": { "type": "string" },
+        "creditsCharged": { "type": "integer" },
+        "estimatedCostUsd": { "type": "number" },
+        "status": { "type": "string", "enum": ["COMPLETED", "FAILED"] },
+        "errorMessage": { "type": "string" },
+        "durationSec": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectTitle", "mode", "modelUsed", "creditsCharged", "estimatedCostUsd", "status", "durationSec", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, credits, usage limits, and role."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/VideoProject" },
+      "description": "User video projects across all modes and statuses."
+    },
+    "/users/{userId}/projects/{projectId}/slides/{slideId}": {
+      "schema": { "$ref": "#/entities/VideoSlide" },
+      "description": "Slides within a project (strictly 1 question or 1 scene per slide)."
+    },
+    "/admin_config/{configId}": {
+      "schema": { "$ref": "#/entities/AdminConfig" },
+      "description": "Global admin configuration and feature flags."
+    },
+    "/usage_logs/{logId}": {
+      "schema": { "$ref": "#/entities/UsageLog" },
+      "description": "Generation usage, cost monitoring, and failure logs."
+    }
+  }
+}
